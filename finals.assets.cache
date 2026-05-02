@@ -1,0 +1,124 @@
+﻿using System;
+using System.Data;
+using System.Windows.Forms;
+using Org.BouncyCastle.Pqc.Crypto.Lms;
+
+namespace finals
+{
+    public partial class membership : Form
+    {
+        public membership()
+        {
+            InitializeComponent();
+        }
+
+        // ✅ LOAD DATA FUNCTION
+        void LoadData()
+        {
+            DBConnect db = new DBConnect();
+            try
+            {
+                db.Open();
+                string query = "SELECT * FROM members";
+
+                MySql.Data.MySqlClient.MySqlDataAdapter da =
+                    new MySql.Data.MySqlClient.MySqlDataAdapter(query, db.Connection);
+
+                DataTable dt = new DataTable();
+                da.Fill(dt);
+
+                dataGridView5.DataSource = dt;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message);
+            }
+            finally
+            {
+                db.Close();
+            }
+        }
+
+        private void membership_Load(object sender, EventArgs e)
+        {
+            LoadData(); // ✅ auto load pag open
+        }
+
+        private void button6_Click(object sender, EventArgs e)
+        {
+            string fullname = txtFullName.Text;
+            int age;
+            string gender = cmbGender.Text;
+            string contactnumber = txtContact.Text;
+            string email = txtEmail.Text;
+            string membershipplan = cmbMembershipplan.Text;
+            string startdate = dtpStartdate.Value.ToString("yyyy-MM-dd");
+            string enddate = dtpEndate.Value.ToString("yyyy-MM-dd");
+
+            // validation
+            if (string.IsNullOrEmpty(fullname) || string.IsNullOrEmpty(email)
+                || string.IsNullOrEmpty(gender) || string.IsNullOrEmpty(membershipplan))
+            {
+                MessageBox.Show("Please Fill all Field");
+                return;
+            }
+
+            if (!int.TryParse(txtAge.Text.Trim(), out age))
+            {
+                MessageBox.Show("Please enter a valid age");
+                return;
+            }
+
+            DBConnect db = new DBConnect();
+
+            try
+            {
+                db.Open();
+
+                // ✅ FIXED QUERY (may @ na lahat)
+                string query = @"INSERT INTO members 
+                (fullname, age, gender, contactnumber, email, membershipplan, startdate, enddate) 
+                VALUES 
+                (@fullname, @age, @gender, @contactnumber, @email, @membershipplan, @startdate, @enddate)";
+
+                MySql.Data.MySqlClient.MySqlCommand cmd =
+                    new MySql.Data.MySqlClient.MySqlCommand(query, db.Connection);
+
+                cmd.Parameters.AddWithValue("@fullname", fullname);
+                cmd.Parameters.AddWithValue("@age", age);
+                cmd.Parameters.AddWithValue("@gender", gender);
+                cmd.Parameters.AddWithValue("@contactnumber", contactnumber);
+                cmd.Parameters.AddWithValue("@email", email);
+                cmd.Parameters.AddWithValue("@membershipplan", membershipplan);
+                cmd.Parameters.AddWithValue("@startdate", startdate);
+                cmd.Parameters.AddWithValue("@enddate", enddate);
+
+                cmd.ExecuteNonQuery();
+
+                MessageBox.Show("Client added successfully");
+
+                // ✅ REFRESH GRID (ito ang kapalit ng Rows.Add)
+                LoadData();
+
+                // clear fields
+                txtFullName.Clear();
+                txtAge.Clear();
+                txtContact.Clear();
+                txtEmail.Clear();
+                cmbMembershipplan.SelectedIndex = -1;
+                cmbGender.SelectedIndex = -1;
+                dtpStartdate.Value = DateTime.Now;
+                dtpEndate.Value = DateTime.Now;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message);
+            }
+            finally
+            {
+                db.Close();
+            }
+        }
+    }
+}
+
